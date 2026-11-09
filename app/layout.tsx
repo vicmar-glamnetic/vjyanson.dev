@@ -40,7 +40,11 @@ export const metadata: Metadata = {
     url: "https://vjyanson.com",
     siteName: "vjyanson.com",
     type: "website",
-    images: [{ url: "/work/inh-hair.webp", width: 960, height: 600 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vicmar Yanson — Web & Shopify Developer",
+    description,
   },
 };
 
