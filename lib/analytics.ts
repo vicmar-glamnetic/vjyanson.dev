@@ -26,6 +26,18 @@ export function ensureSchema() {
           visitor    TEXT NOT NULL
         )`;
       await sql`CREATE INDEX IF NOT EXISTS pageviews_ts_idx ON pageviews (ts)`;
+      // Tagged links: ?ref=upwork or ?utm_source=linkedin
+      await sql`ALTER TABLE pageviews ADD COLUMN IF NOT EXISTS source TEXT`;
+      // Inquiries (contact form sent) and clicks (outbound links, email, WhatsApp)
+      await sql`
+        CREATE TABLE IF NOT EXISTS events (
+          id       BIGSERIAL PRIMARY KEY,
+          ts       TIMESTAMPTZ NOT NULL DEFAULT now(),
+          name     TEXT NOT NULL,
+          label    TEXT,
+          visitor  TEXT NOT NULL
+        )`;
+      await sql`CREATE INDEX IF NOT EXISTS events_ts_idx ON events (ts)`;
     })().catch((e) => {
       ready = null;
       throw e;
@@ -64,4 +76,48 @@ export async function visitorId(ip: string, ua: string) {
   const data = new TextEncoder().encode(`${day}|${ip}|${ua}|${salt}`);
   const hash = await crypto.subtle.digest("SHA-256", data);
   return Buffer.from(hash).toString("hex").slice(0, 32);
+}
+
+/** Identity and location of the person behind a request. */
+export async function requestInfo(headers: Headers) {
+  const ua = headers.get("user-agent") ?? "";
+  const ip = (headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  const cityRaw = headers.get("x-vercel-ip-city");
+  return {
+    ua,
+    bot: isBot(ua),
+    visitor: await visitorId(ip, ua),
+    country: headers.get("x-vercel-ip-country"),
+    city: cityRaw ? decodeURIComponent(cityRaw) : null,
+  };
+}
+
+/** `?ref=upwork` or `?utm_source=LinkedIn` → "upwork" / "linkedin". */
+export function sourceFromSearch(search: string) {
+  try {
+    const q = new URLSearchParams(search);
+    const raw = q.get("ref") ?? q.get("utm_source") ?? q.get("source");
+    const clean = raw?.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+    return clean || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function recordEvent(name: string, label: string | null, visitor: string) {
+  await ensureSchema();
+  await db()`INSERT INTO events (name, label, visitor) VALUES (${name}, ${label}, ${visitor})`;
+}
+
+/**
+ * Where each visitor came from: the first tagged source or referrer we saw from
+ * them in the window. Use as a subquery: (visitor, source).
+ */
+export function firstSourceSql(sql: ReturnType<typeof db>, since: unknown, until?: unknown) {
+  return sql`
+    SELECT DISTINCT ON (visitor) visitor,
+           coalesce(source, referrer, 'Direct / none') AS source
+    FROM pageviews
+    WHERE ts >= ${since} ${until ? sql`AND ts < ${until}` : sql``}
+    ORDER BY visitor, (source IS NULL AND referrer IS NULL), ts`;
 }

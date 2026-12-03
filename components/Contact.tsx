@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import LocalTime from "./LocalTime";
 import Reveal from "./Reveal";
 import SplitWords from "./SplitWords";
+import { trackClick } from "./Tracker";
 
 const EMAIL = "vicmar.yanson@gmail.com";
 
@@ -42,6 +43,7 @@ export default function Contact() {
   }, []);
 
   const copyEmail = async () => {
+    trackClick("Copy email");
     try {
       await navigator.clipboard.writeText(EMAIL);
       setCopied(true);
@@ -61,6 +63,7 @@ export default function Contact() {
         body: JSON.stringify({
           name: form.name,
           email: form.email,
+          type: form.type,
           message: `Project type: ${form.type}\n\n${form.message}`,
         }),
       });

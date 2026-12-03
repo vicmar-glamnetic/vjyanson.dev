@@ -30,7 +30,10 @@ export async function GET(req: NextRequest) {
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: "vjyanson.com <onboarding@resend.dev>",
     to: TO,
-    subject: `${report.visitors} visitor${report.visitors === 1 ? "" : "s"} last week · ${report.rangeLabel}`,
+    subject:
+      `${report.visitors} visitor${report.visitors === 1 ? "" : "s"}` +
+      (report.inquiries ? `, ${report.inquiries} inquir${report.inquiries === 1 ? "y" : "ies"}` : "") +
+      ` last week · ${report.rangeLabel}`,
     html,
   });
 

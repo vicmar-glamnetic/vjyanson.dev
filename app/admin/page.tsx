@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ADMIN_COOKIE, isValidSession } from "@/lib/admin-auth";
-import { db, ensureSchema } from "@/lib/analytics";
+import { db, ensureSchema, firstSourceSql } from "@/lib/analytics";
 import { login, logout } from "./actions";
 
 export const metadata: Metadata = {
@@ -81,9 +81,12 @@ async function Dashboard({ days }: { days: number }) {
       ? sql`date_trunc('day', now() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ}`
       : sql`now() - make_interval(days => ${days})`;
 
-  const [totals, daily, pages, referrers, countries, devices, recent] = await Promise.all([
+  const firstSource = firstSourceSql(sql, since);
+
+  const [totals, inq, daily, pages, referrers, countries, devices, recent, clicks, inquiries] = await Promise.all([
     sql`SELECT count(*)::int AS views, count(DISTINCT visitor)::int AS visitors
         FROM pageviews WHERE ts >= ${since}`,
+    sql`SELECT count(*)::int AS n FROM events WHERE name = 'inquiry' AND ts >= ${since}`,
     days === 1
       ? sql`SELECT to_char(date_trunc('hour', ts AT TIME ZONE ${TZ}), 'HH24:00') AS label,
                    count(*)::int AS views, count(DISTINCT visitor)::int AS visitors
@@ -98,24 +101,42 @@ async function Dashboard({ days }: { days: number }) {
             GROUP BY d ORDER BY d`,
     sql`SELECT path AS label, count(*)::int AS n FROM pageviews
         WHERE ts >= ${since} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
-    sql`SELECT coalesce(referrer, 'Direct / none') AS label, count(DISTINCT visitor)::int AS n
-        FROM pageviews WHERE ts >= ${since} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
+    sql`SELECT source AS label, count(*)::int AS n
+        FROM (${firstSource}) s GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
     sql`SELECT coalesce(country, '??') AS label, count(DISTINCT visitor)::int AS n
         FROM pageviews WHERE ts >= ${since} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
     sql`SELECT device || ' · ' || browser AS label, count(DISTINCT visitor)::int AS n
         FROM pageviews WHERE ts >= ${since} GROUP BY 1 ORDER BY 2 DESC LIMIT 8`,
-    sql`SELECT to_char(ts AT TIME ZONE ${TZ}, 'Mon DD, HH12:MI AM') AS at, path, referrer,
-               country, city, device, browser
+    sql`SELECT to_char(ts AT TIME ZONE ${TZ}, 'Mon DD, HH12:MI AM') AS at, path,
+               coalesce(source, referrer) AS referrer, country, city, device, browser
         FROM pageviews ORDER BY ts DESC LIMIT 25`,
+    sql`SELECT label, count(DISTINCT visitor)::int AS n FROM events
+        WHERE name = 'click' AND ts >= ${since} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
+    sql`SELECT to_char(e.ts AT TIME ZONE ${TZ}, 'Mon DD, HH12:MI AM') AS at, e.label AS type,
+               coalesce(s.source, 'Unknown') AS source
+        FROM events e
+        LEFT JOIN LATERAL (
+          SELECT coalesce(source, referrer, 'Direct / none') AS source FROM pageviews p
+          WHERE p.visitor = e.visitor AND p.ts <= e.ts
+          ORDER BY (p.source IS NULL AND p.referrer IS NULL), p.ts LIMIT 1
+        ) s ON true
+        WHERE e.name = 'inquiry' AND e.ts >= ${since}
+        ORDER BY e.ts DESC LIMIT 20`,
   ]);
 
   const t = totals[0] as { views: number; visitors: number };
+  const inquiryCount = Number(inq[0].n);
 
   return (
     <div className="mt-8 space-y-8">
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
+      <section className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
         <Stat label="Unique visitors" value={t.visitors} />
         <Stat label="Page views" value={t.views} />
+        <Stat
+          label="Inquiries"
+          value={inquiryCount}
+          note={t.visitors ? `${((inquiryCount / t.visitors) * 100).toFixed(1)}% of visitors` : undefined}
+        />
       </section>
 
       <section className="rounded-lg border border-line bg-paper p-5">
@@ -130,6 +151,28 @@ async function Dashboard({ days }: { days: number }) {
         <List title="Where they came from" unit="visitors" rows={referrers as Row[]} />
         <List title="Countries" unit="visitors" rows={(countries as Row[]).map(withFlag)} />
         <List title="Devices" unit="visitors" rows={devices as Row[]} />
+        <List title="Clicks" unit="visitors" rows={clicks as Row[]} />
+        <div className="rounded-lg border border-line bg-paper p-5">
+          <div className="mb-3 flex justify-between text-sm">
+            <h2 className="font-medium text-ink-2">Inquiries</h2>
+            <span className="text-ink-3">came from</span>
+          </div>
+          {inquiries.length === 0 ? (
+            <p className="text-sm text-ink-3">No inquiries in this period.</p>
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {(inquiries as Row[]).map((r, i) => (
+                <li key={i} className="flex justify-between gap-4 py-2">
+                  <span>
+                    <span className="block">{(r.type as string) ?? "Contact form"}</span>
+                    <span className="font-mono text-xs text-ink-3">{String(r.at)}</span>
+                  </span>
+                  <span className="text-right text-ink-2">{String(r.source)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section className="rounded-lg border border-line bg-paper">
@@ -169,13 +212,14 @@ async function Dashboard({ days }: { days: number }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <div className="bg-paper p-6">
       <p className="text-sm text-ink-3">{label}</p>
       <p className="mt-1 font-display text-4xl font-semibold tabular-nums">
         {value.toLocaleString()}
       </p>
+      {note && <p className="mt-1 text-xs text-ink-3">{note}</p>}
     </div>
   );
 }
