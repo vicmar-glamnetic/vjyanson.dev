@@ -8,8 +8,8 @@ import { SITES, domainOf, shotSrc, type Platform } from "@/lib/sites";
 type Filter = "All" | Platform;
 const FILTERS: Filter[] = ["All", "Shopify", "WordPress"];
 
-// The four featured case studies are shown above, so skip them here.
-const FEATURED = new Set(["inh-hair", "inh-professional", "247-pro-restoration", "modern-comfort-builders"]);
+// The featured case studies are shown above, so skip them here.
+const FEATURED = new Set(["walang-problema", "xauverse", "inh-hair", "inh-professional", "247-pro-restoration", "modern-comfort-builders"]);
 const REST = SITES.filter((s) => !s.shot || !FEATURED.has(s.shot));
 
 const count = (f: Filter) =>

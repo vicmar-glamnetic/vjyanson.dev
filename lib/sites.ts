@@ -1,4 +1,4 @@
-export type Platform = "Shopify" | "WordPress";
+export type Platform = "Shopify" | "WordPress" | "Custom";
 
 export type Site = {
   name: string;
@@ -15,6 +15,7 @@ export type Site = {
  * swallowsndaggers.com and kaivallabs.com (domains no longer resolve).
  */
 export const SITES: Site[] = [
+  { name: "Walang Problema", url: "https://walangproblema.com", platform: "Shopify", sector: "Island lifestyle apparel", shot: "walang-problema" },
   { name: "INH Hair", url: "https://inhhair.com", platform: "Shopify", sector: "Hair extensions", shot: "inh-hair" },
   { name: "INH Professional", url: "https://inhprofessional.com", platform: "Shopify", sector: "Pro stylist channel", shot: "inh-professional" },
   { name: "Glamnetic", url: "https://glamnetic.com", platform: "Shopify", sector: "Beauty", shot: "glamnetic" },
@@ -42,6 +43,8 @@ export const SITES: Site[] = [
   { name: "Glowing Rooms", url: "https://www.glowingrooms.com.au", platform: "WordPress", sector: "Entertainment venue", shot: "glowing-rooms" },
   { name: "Vital Vet", url: "http://vitalvet.com.au", platform: "WordPress", sector: "Veterinary clinic", shot: "vital-vet" },
   { name: "QRX Digital", url: "https://qrxdigital.com", platform: "WordPress", sector: "Marketing agency", shot: "qrx-digital" },
+
+  { name: "XAUVERSE", url: "https://www.xauverse.ph", platform: "Custom", sector: "Trading community app", shot: "xauverse" },
 ];
 
 export const domainOf = (url: string) =>

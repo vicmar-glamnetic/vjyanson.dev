@@ -7,6 +7,35 @@ import { shotSrc } from "@/lib/sites";
 
 const FEATURED = [
   {
+    name: "Walang Problema",
+    slug: "walang-problema",
+    url: "https://walangproblema.com",
+    domain: "walangproblema.com",
+    platform: "Shopify",
+    sector: "Island lifestyle apparel · Philippines",
+    period: "Latest work",
+    body: [
+      "An online store for a clothing brand from El Nido, Palawan, whose name means \"no problem\". Hand-drawn lettering, sandy colours, and big photography carry that mood from the homepage through to the product grid.",
+      "Shoppers can browse by men, women, kids, accessories, and beach essentials, save favourites to a wishlist, and check out in pesos, with room for seasonal collections like the Christmas gift range.",
+    ],
+    tags: ["Shopify", "Liquid", "OS 2.0", "Wishlist"],
+  },
+  {
+    name: "XAUVERSE",
+    slug: "xauverse",
+    url: "https://www.xauverse.ph",
+    domain: "xauverse.ph",
+    platform: "Custom web app",
+    sector: "Gold & forex trading community · Philippines",
+    period: "Next.js build",
+    fullHeight: 1186,
+    body: [
+      "A membership app for a trading community, with a public site in front of it. Members log in for trade signals with push notifications, video lessons, a community feed and chat, and a journal for their own trades.",
+      "Free and VIP accounts see different things. VIP is paid by InstaPay QR: members upload their receipt, an admin approves it, and the app reminds them before their 30 days run out.",
+    ],
+    tags: ["Next.js", "React", "Member accounts", "Push notifications"],
+  },
+  {
     name: "INH Hair",
     slug: "inh-hair",
     url: "https://inhhair.com",
@@ -82,7 +111,7 @@ export default function Work() {
             <SplitWords text="Stores and sites I've shipped" />
           </h2>
           <p className="mt-4 max-w-2xl text-[15.5px] leading-[1.65] text-ink-2">
-            Four in detail, then everything else. Hover a screenshot to scroll
+            Six in detail, then everything else. Hover a screenshot to scroll
             the full page.
           </p>
         </Reveal>
@@ -107,7 +136,7 @@ export default function Work() {
                         src={shotSrc(p.slug, true)}
                         alt={`${p.name} — full homepage`}
                         width={900}
-                        height={3000}
+                        height={p.fullHeight ?? 3000}
                         sizes="(min-width: 1024px) 560px, 100vw"
                         className="w-full"
                       />

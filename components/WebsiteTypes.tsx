@@ -17,7 +17,7 @@ type WebsiteType = {
   bestFor: string;
   includes: string[];
   bring: string;
-  example: { name: string; url: string; slug?: string; mobile: string };
+  example: { name: string; url: string; slug: string; mobile: string; fullHeight?: number };
 };
 
 const TYPES: WebsiteType[] = [
@@ -75,48 +75,15 @@ const TYPES: WebsiteType[] = [
     platform: "React / Next.js",
     contactType: "Custom site or web app",
     summary:
-      "When a template or CMS gets in the way: landing pages for campaigns, internal tools, dashboards, or a fast marketing site with no plugins to update.",
+      "When a template or CMS gets in the way: member areas and web apps, internal tools, dashboards, or a fast marketing site with no plugins to update.",
     bestFor: "Campaigns, tools, startups, and developer-grade marketing sites.",
     includes: ["Next.js + React", "Tailwind CSS", "APIs & forms", "Hosted on Vercel"],
     bring: "What the thing needs to do, who uses it, and any data it talks to.",
-    example: { name: "This website", url: "vjyanson.com", mobile: "vjyanson" },
+    example: { name: "XAUVERSE", url: "xauverse.ph", slug: "xauverse", mobile: "xauverse", fullHeight: 1186 },
   },
 ];
 
 const DURATION = 9000;
-
-function CodePreview() {
-  const k = "text-[#ff7b72]";
-  const f = "text-[#d2a8ff]";
-  const s = "text-[#a5d6ff]";
-  const t = "text-[#7ee787]";
-  const d = "text-white/40";
-  const lines: React.ReactNode[] = [
-    <span key="a" className={d}>{"// app/api/contact/route.ts"}</span>,
-    <><span className={k}>import</span> {"{ Resend }"} <span className={k}>from</span> <span className={s}>&quot;resend&quot;</span>;</>,
-    "",
-    <><span className={k}>export async function</span> <span className={f}>POST</span>(req: <span className={t}>Request</span>) {"{"}</>,
-    <>{"  "}<span className={k}>const</span> {"{ name, email, message }"} = <span className={k}>await</span> req.<span className={f}>json</span>();</>,
-    <>{"  "}<span className={k}>if</span> (!name || !email) <span className={k}>return</span> Response.<span className={f}>json</span>({"{}"}, {"{ status: 400 }"});</>,
-    "",
-    <>{"  "}<span className={k}>await</span> resend.emails.<span className={f}>send</span>({"{"}</>,
-    <>{"    "}to: <span className={s}>&quot;vicmar.yanson@gmail.com&quot;</span>,</>,
-    <>{"    "}subject: <span className={s}>{"`New project from ${name}`"}</span>,</>,
-    <>{"    "}replyTo: email, text: message,</>,
-    "  });",
-    <>{"  "}<span className={k}>return</span> Response.<span className={f}>json</span>({"{ ok: true }"});</>,
-    "}",
-  ];
-  return (
-    <pre className="h-full overflow-hidden px-5 py-5 font-mono text-[11.5px] leading-[1.85] text-white/85">
-      {lines.map((line, i) => (
-        <div key={i} className="fade-up" style={{ animationDelay: `${250 + i * 60}ms` }}>
-          {line || " "}
-        </div>
-      ))}
-    </pre>
-  );
-}
 
 export default function WebsiteTypes() {
   const [active, setActive] = useState(0);
@@ -349,43 +316,37 @@ export default function WebsiteTypes() {
                 Start a project like this
                 <span className="transition-transform group-hover:translate-x-0.5">→</span>
               </a>
-              {type.example.slug && (
-                <a
-                  href={`https://${type.example.url}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[14px] text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
-                >
-                  See {type.example.name} live ↗
-                </a>
-              )}
+              <a
+                href={`https://${type.example.url}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[14px] text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
+              >
+                See {type.example.name} live ↗
+              </a>
             </div>
           </div>
 
           {/* Desktop + phone mockups, both panning down the real page */}
           <div className={`relative min-w-0 pr-[14%] ${scrollMode ? "pb-8 sm:pb-12" : "pb-10 sm:pb-14"}`}>
             <div className="device-in" style={{ "--dl": "0.05s" } as React.CSSProperties}>
-              <BrowserFrame url={type.example.url} dark={!type.example.slug}>
+              <BrowserFrame url={type.example.url}>
                 <div
                   className={`page-scroll relative h-(--frame-h) overflow-hidden ${
                     scrollMode ? "[--frame-h:min(170px,22vh)] sm:[--frame-h:min(320px,36vh)]" : "[--frame-h:230px] sm:[--frame-h:340px] lg:[--frame-h:380px]"
                   }`}
-                  data-auto={!scrollMode && type.example.slug ? "" : undefined}
-                  data-linked={scrollMode && type.example.slug ? "" : undefined}
+                  data-auto={scrollMode ? undefined : ""}
+                  data-linked={scrollMode ? "" : undefined}
                   style={{ "--dur": `${DURATION - 2000}ms` } as React.CSSProperties}
                 >
-                  {type.example.slug ? (
-                    <Image
-                      src={shotSrc(type.example.slug, true)}
-                      alt={`${type.example.name} desktop homepage`}
-                      width={900}
-                      height={3000}
-                      sizes="(min-width: 1024px) 560px, 90vw"
-                      className="w-full"
-                    />
-                  ) : (
-                    <CodePreview />
-                  )}
+                  <Image
+                    src={shotSrc(type.example.slug, true)}
+                    alt={`${type.example.name} desktop homepage`}
+                    width={900}
+                    height={type.example.fullHeight ?? 3000}
+                    sizes="(min-width: 1024px) 560px, 90vw"
+                    className="w-full"
+                  />
                 </div>
               </BrowserFrame>
             </div>
